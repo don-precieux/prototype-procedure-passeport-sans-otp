@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Prototype procédure passeport sans OTP bloquant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f8f6; --surface:#ffffff; --surface2:#eef3ee; --ink:#15211a; --muted:#55645b;
+  --line:#d9e2da; --green:#007a46; --green-dark:#005c35; --green-soft:#e2f2e7;
+  --yellow:#f5c400; --yellow-soft:#fdf3cd; --red:#d61f2c; --red-soft:#fde8e9;
+  --shadow:0 10px 30px rgba(18,40,28,.08); --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1411;--surface:#16201a;--surface2:#1c2a21;--ink:#edf4ee;--muted:#a9bab0;
+  --line:#2a3a30;--green:#35c47c;--green-dark:#7ce0ab;--green-soft:#173626;
+  --yellow:#f5c400;--yellow-soft:#3a3310;--red:#ff6b73;--red-soft:#3d1a1d;
+  --shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:17px;line-height:1.6;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;line-height:1.15;margin:0}
+p{margin:0}
+a{color:var(--green-dark)}
+button,input,select,textarea{font:inherit}
+button,select,input{min-height:44px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+
+/* Bandeau prototype */
+.banner{position:sticky;top:0;z-index:50;background:#15211a;color:#fff;
+  padding:10px 20px;text-align:center;font-size:.92rem;font-weight:600}
+.banner .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yellow);margin-right:8px;vertical-align:1px}
+.banner strong{color:var(--yellow)}
+.flagbar{height:6px;display:flex}
+.flagbar i{flex:1}
+.flagbar .g{background:#008751}.flagbar .y{background:#fcd116}.flagbar .r{background:#e8112d}
+
+/* Hero */
+.hero{padding:52px 0 40px}
+.eyebrow{font-weight:700;color:var(--green-dark);font-size:.95rem;margin-bottom:14px}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);font-weight:800;letter-spacing:-.02em;max-width:18ch}
+.hero h1 .hl{color:var(--green)}
+.hero .lead{margin-top:18px;font-size:1.13rem;color:var(--muted);max-width:62ch}
+.hero .lead strong{color:var(--ink)}
+.byline{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:.98rem}
+.byline .who{font-weight:700;color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:6px 14px;font-size:.9rem;font-weight:600}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.cta-row{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:12px;
+  padding:13px 22px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;
+  transition:transform .15s ease,background .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--green);color:#fff}
+@media (prefers-color-scheme:dark){.btn-primary{color:#08130c}}
+.btn-primary:hover{background:var(--green-dark)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--green)}
+.keyline{margin-top:34px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 22px;box-shadow:var(--shadow);display:grid;gap:6px}
+.keyline .big{font-family:"Archivo",sans-serif;font-weight:700;font-size:1.25rem}
+.keyline p{color:var(--muted)}
+
+/* Sections */
+section{padding:44px 0 8px;scroll-margin-top:84px}
+.proto{scroll-margin-top:84px}
+.sec-head{margin-bottom:22px;max-width:70ch}
+.sec-head .num{font-family:"Archivo",sans-serif;font-weight:800;color:var(--green);font-size:.95rem}
+.sec-head h2{font-size:clamp(1.55rem,4vw,2.15rem);font-weight:800;letter-spacing:-.01em;margin:6px 0 10px}
+.sec-head p{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+
+/* Problème vécu */
+.story{display:grid;gap:0}
+.story-row{display:grid;grid-template-columns:118px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--line)}
+.story-row:last-child{border-bottom:0;padding-bottom:2px}
+.story-row:first-child{padding-top:2px}
+.story-row .when{font-weight:700;color:var(--green-dark);font-size:.95rem;padding-top:2px}
+.story-row p{color:var(--muted)}
+.story-row p strong{color:var(--ink)}
+@media(max-width:560px){.story-row{grid-template-columns:1fr;gap:4px}}
+
+/* Parcours actuel */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.step{display:flex;gap:16px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:18px 20px;align-items:flex-start}
+.step .n{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--surface2);
+  color:var(--green-dark);font-family:"Archivo",sans-serif;font-weight:800;
+  display:flex;align-items:center;justify-content:center}
+.step h3{font-size:1.05rem;margin-bottom:3px}
+.step p{color:var(--muted);font-size:.98rem}
+.step.blocked{border-color:var(--red);background:var(--red-soft)}
+.step.blocked .n{background:var(--red);color:#fff}
+.badge{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  padding:3px 10px;border-radius:999px;vertical-align:2px;margin-left:8px}
+.badge-red{background:var(--red);color:#fff}
+.badge-green{background:var(--green-soft);color:var(--green-dark)}
+.badge-yellow{background:var(--yellow-soft);color:#7a5d00}
+@media (prefers-color-scheme:dark){.badge-yellow{color:var(--yellow)}}
+
+/* Prototype interactif */
+.proto{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.proto-top{padding:20px 24px 0}
+.stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 4px}
+.stepper button{border:1px solid var(--line);background:var(--surface2);color:var(--muted);
+  border-radius:12px;padding:10px 8px;cursor:pointer;font-weight:600;font-size:.88rem;line-height:1.3;
+  display:flex;flex-direction:column;align-items:center;gap:5px}
+.stepper button .sn{width:26px;height:26px;border-radius:50%;background:var(--surface);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-family:"Archivo",sans-serif;font-weight:800;font-size:.85rem}
+.stepper button[aria-current="step"]{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
+.stepper button[aria-current="step"] .sn{background:var(--green);color:#fff;border-color:var(--green)}
+.stepper button.done .sn{background:var(--green);color:#fff;border-color:var(--green)}
+@media(max-width:560px){.stepper button{font-size:.76rem;padding:9px 4px}}
+.progress{height:6px;background:var(--surface2);border-radius:99px;margin:16px 0 0;overflow:hidden}
+.progress i{display:block;height:100%;width:25%;background:var(--green);border-radius:99px;transition:width .35s ease}
+.screen{padding:24px;display:none}
+.screen.active{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen.active{animation:none}}
+.screen h3{font-size:1.35rem;font-weight:800;margin-bottom:8px}
+.screen .intro{color:var(--muted);margin-bottom:20px;max-width:62ch}
+.screen .intro strong{color:var(--ink)}
+.fictif{display:flex;gap:10px;align-items:flex-start;background:var(--yellow-soft);
+  border-radius:12px;padding:13px 16px;font-size:.95rem;margin-bottom:20px}
+.fictif svg{flex:0 0 auto;margin-top:3px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+.field label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+.field .hint{font-weight:400;color:var(--muted);font-size:.88rem}
+.field input,.field select{width:100%;border:1.5px solid var(--line);border-radius:12px;
+  padding:12px 14px;background:var(--bg);color:var(--ink)}
+.field input:focus,.field select:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+.phone-row{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+@media(max-width:640px){.phone-row{grid-template-columns:1fr}}
+.notif{margin-top:20px;border:1px dashed var(--green);background:var(--green-soft);
+  border-radius:14px;padding:16px 18px}
+.notif .tag{font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--green-dark)}
+.notif p{margin-top:5px}
+.notif .num{font-weight:700}
+.proto-nav{display:flex;justify-content:space-between;gap:12px;padding:0 24px 24px;flex-wrap:wrap}
+.proto-nav .btn{min-width:150px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.tracking{text-align:center;padding:8px 0 4px}
+.tracking .code{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(1.5rem,5.5vw,2.3rem);
+  letter-spacing:.04em;background:var(--surface2);border:2px dashed var(--green);
+  border-radius:16px;padding:20px 14px;margin:16px auto;max-width:520px;word-break:break-all}
+.recap{max-width:520px;margin:18px auto 0;text-align:left;display:grid;gap:0}
+.recap div{display:flex;justify-content:space-between;gap:16px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:.98rem}
+.recap dt{color:var(--muted)} .recap dd{margin:0;font-weight:700;text-align:right}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.checklist li{display:flex;gap:14px;align-items:flex-start;background:var(--surface2);
+  border-radius:14px;padding:16px 18px}
+.checklist .ic{flex:0 0 auto;width:38px;height:38px;border-radius:10px;background:var(--surface);
+  display:flex;align-items:center;justify-content:center;color:var(--green-dark)}
+.checklist h4{margin:0 0 2px;font-size:1.02rem;font-family:"Archivo",sans-serif}
+.checklist p{color:var(--muted);font-size:.96rem}
+
+/* Comparatif */
+.compare{display:grid;gap:16px}
+.profile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden}
+.profile>h3{padding:18px 22px 0;font-size:1.18rem;font-weight:800}
+.profile .sub{padding:4px 22px 16px;color:var(--muted);font-size:.96rem}
+.ba{display:grid;grid-template-columns:1fr 1fr}
+.ba>div{padding:18px 22px 20px}
+.ba .avant{background:var(--red-soft)}
+.ba .apres{background:var(--green-soft)}
+.ba h4{margin:0 0 10px;font-family:"Archivo",sans-serif;font-size:.95rem;text-transform:uppercase;letter-spacing:.04em}
+.ba .avant h4{color:var(--red)} .ba .apres h4{color:var(--green-dark)}
+.ba ul{margin:0;padding-left:18px;display:grid;gap:7px;font-size:.97rem}
+@media(max-width:680px){.ba{grid-template-columns:1fr}}
+.note{margin-top:16px;color:var(--muted);font-size:.95rem}
+
+/* France */
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.versus{grid-template-columns:1fr}}
+.vs-card h3{font-size:1.15rem;font-weight:800;margin-bottom:4px}
+.vs-card .role{color:var(--muted);font-size:.95rem;margin-bottom:16px}
+.vs-card ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.vs-card li{display:flex;gap:11px;align-items:flex-start;font-size:.99rem}
+.vs-card li svg{flex:0 0 auto;margin-top:4px}
+.vs-card .verdict{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-weight:700}
+
+/* Sécurité */
+.security{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.security{grid-template-columns:1fr}}
+.security .card h3{font-size:1.08rem;font-weight:800;margin:12px 0 6px}
+.security .card p{color:var(--muted);font-size:.98rem}
+.sec-ic{width:44px;height:44px;border-radius:12px;background:var(--green-soft);
+  display:flex;align-items:center;justify-content:center;color:var(--green-dark)}
+
+/* Avis */
+.questions{list-style:none;counter-reset:q;margin:0 0 22px;padding:0;display:grid;gap:12px}
+.questions li{counter-increment:q;display:flex;gap:14px;align-items:flex-start;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-weight:600}
+.questions li::before{content:counter(q);flex:0 0 auto;width:30px;height:30px;border-radius:50%;
+  background:var(--yellow);color:#15211a;font-family:"Archivo",sans-serif;font-weight:800;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.template{background:var(--surface2);border-radius:14px;padding:18px 20px;white-space:pre-wrap;
+  font-size:.99rem;margin-bottom:16px}
+.copy-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.copy-status{font-weight:700;color:var(--green-dark)}
+
+footer{margin-top:56px;border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);font-size:.95rem}
+footer .who{font-weight:700;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<div class="banner" role="note">
+  <span class="dot" aria-hidden="true"></span>
+  <strong>Prototype étudiant — pas un site officiel.</strong>
+  Ne saisissez aucune vraie donnée personnelle : tout est fictif et rien n'est envoyé.
+</div>
+<div class="flagbar" aria-hidden="true"><i class="g"></i><i class="y"></i><i class="r"></i></div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Et si le numéro de téléphone ne bloquait plus le passeport ?</p>
+    <h1>Renouveler son passeport béninois <span class="hl">sans OTP bloquant</span></h1>
+    <p class="lead">Aujourd'hui, un Béninois dont le numéro lié à son NPI est un numéro étranger peut rester
+      bloqué : le code OTP n'arrive jamais. Cette maquette propose une procédure normale, inspirée de ce qui
+      marche ailleurs : <strong>pré-demande en ligne sans OTP, téléphone seulement pour les notifications,
+      identité prouvée en personne</strong> — là où elle doit l'être.</p>
+    <div class="byline">
+      <span class="who">Don-Précieux KOUSSEDOH</span>
+      <span>Étudiant en Licence 1 Intelligence Artificielle, IFRI (UAC)</span>
+      <span class="chip"><i aria-hidden="true"></i>Maquette à commenter</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#prototype">Essayer le prototype
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost" href="#comparatif">Voir avant / après</a>
+    </div>
+    <div class="keyline">
+      <p class="big">On ne supprime pas la sécurité. On la met au bon endroit.</p>
+      <p>Le téléphone sert à prévenir, pas à prouver qui on est. La preuve d'identité se fait en personne,
+        avec les empreintes — une étape qui existe déjà au Bénin lors de l'enrôlement.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. Le problème vécu -->
+  <section id="probleme" aria-labelledby="t-probleme">
+    <div class="sec-head">
+      <p class="num">01 — Le point de départ</p>
+      <h2 id="t-probleme">Le problème vécu, le 24 décembre 2026</h2>
+      <p>Ce n'est pas une idée en l'air : c'est une journée réelle, passée à aider un confrère.</p>
+    </div>
+    <div class="card story">
+      <div class="story-row">
+        <p class="when">La situation</p>
+        <p>Un confrère <strong>né au Bénin, vivant et travaillant en Côte d'Ivoire</strong>, rentre au pays
+          quelques mois. Pour repartir, il doit renouveler son <strong>passeport béninois expiré</strong> —
+          sa carte d'identité aussi a expiré.</p>
+      </div>
+      <div class="story-row">
+        <p class="when">Premier essai</p>
+        <p>On entre son <strong>NPI</strong> (le numéro personnel d'identification, le même pour toute la vie)
+          sur le site de demande de passeport. Refus, erreur, « réessayez dans quelques heures ».
+          On renouvelle d'abord sa carte : cette fois, le NPI passe.</p>
+      </div>
+      <div class="story-row">
+        <p class="when">Le blocage</p>
+        <p>Le site envoie un <strong>code OTP</strong> sur le numéro enregistré auprès de l'ANIP :
+          son <strong>numéro ivoirien</strong>. Le message n'arrive jamais.
+          <strong>Une dizaine d'essais, zéro code reçu.</strong> L'assistant du site le confirme :
+          les numéros étrangers ne sont pas pris en compte pour ce service.</p>
+      </div>
+      <div class="story-row">
+        <p class="when">La seule sortie</p>
+        <p>Prendre un <strong>nouveau numéro béninois</strong> (Celtiis, MTN ou Moov), demander la
+          <strong>mise à jour du numéro lié au NPI</strong> auprès de l'ANIP, puis
+          <strong>attendre que le numéro remonte</strong> de l'opérateur vers le système de l'ANIP —
+          sans délai officiel publié — avant de pouvoir recommencer la demande.</p>
+      </div>
+      <div class="story-row">
+        <p class="when">La question</p>
+        <p>Pourquoi un Béninois de la diaspora doit-il courir derrière un nouveau numéro pour renouveler
+          ses propres documents ? Et si, comme en France, <strong>le téléphone ne servait qu'à recevoir
+          les notifications</strong>, quel que soit le pays du numéro ?</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Parcours actuel -->
+  <section id="actuel" aria-labelledby="t-actuel">
+    <div class="sec-head">
+      <p class="num">02 — Aujourd'hui</p>
+      <h2 id="t-actuel">Le parcours actuel, et où il casse</h2>
+      <p>Pour quelqu'un qui réside au Bénin avec un numéro béninois, ça passe. Pour un numéro étranger
+        lié au NPI, tout s'arrête à l'étape du code.</p>
+    </div>
+    <ol class="steps">
+      <li class="step"><span class="n">1</span><div>
+        <h3>Entrer son NPI sur le site de demande</h3>
+        <p>Le NPI identifie la personne auprès de l'ANIP. Si la carte est expirée, il faut d'abord la renouveler.</p></div></li>
+      <li class="step blocked"><span class="n">2</span><div>
+        <h3>Recevoir le code OTP sur le numéro lié au NPI<span class="badge badge-red">Blocage</span></h3>
+        <p>Si ce numéro est étranger (ivoirien, français, belge…), le code n'arrive pas.
+          Sans code, impossible d'aller plus loin — même si la personne est bien béninoise et présente au pays.</p></div></li>
+      <li class="step"><span class="n">3</span><div>
+        <h3>Contournement forcé : nouveau numéro béninois</h3>
+        <p>Acheter un numéro béninois enregistré à son nom, demander la mise à jour du numéro lié au NPI
+          auprès de l'ANIP, attendre la remontée opérateur → ANIP (délai non publié), puis tout recommencer.</p></div></li>
+      <li class="step"><span class="n">4</span><div>
+        <h3>Rendez-vous et enrôlement en personne</h3>
+        <p>Enfin, le rendez-vous en ligne et l'identification réelle : empreintes, photo, signature,
+          acte de naissance sécurisé et CIP de l'ANIP. Cette étape, elle, fonctionne — c'est elle qui prouve l'identité.</p></div></li>
+    </ol>
+    <p class="note">Le constat : <strong>le téléphone est devenu la clé d'entrée du service</strong>.
+      Or un numéro prouve qu'on possède un téléphone, pas qui on est.</p>
+  </section>
+
+  <!-- 3. Prototype proposé -->
+  <section id="prototype" aria-labelledby="t-proto">
+    <div class="sec-head">
+      <p class="num">03 — La proposition</p>
+      <h2 id="t-proto">Le parcours proposé, en 4 écrans</h2>
+      <p>Cliquez et avancez comme un usager. Les champs sont pré-remplis avec des exemples fictifs :
+        modifiez-les librement, <strong>rien ne quitte cette page</strong>.</p>
+    </div>
+
+    <div class="proto">
+      <div class="proto-top">
+        <div class="stepper" role="tablist" aria-label="Étapes du prototype">
+          <button type="button" data-goto="0" aria-current="step"><span class="sn">1</span>Pré-demande</button>
+          <button type="button" data-goto="1"><span class="sn">2</span>Contact</button>
+          <button type="button" data-goto="2"><span class="sn">3</span>Suivi</button>
+          <button type="button" data-goto="3"><span class="sn">4</span>En personne</button>
+        </div>
+        <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+      </div>
+
+      <!-- Écran 1 -->
+      <div class="screen active" data-screen="0">
+        <h3>Pré-demande, sans code OTP</h3>
+        <p class="intro">On déclare sa demande en ligne : <strong>aucun code envoyé sur un téléphone</strong>,
+          donc aucun blocage lié au pays du numéro. L'identité sera vérifiée en personne, à l'étape 4.</p>
+        <div class="fictif">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          <p><strong>Exemple fictif.</strong> Ne saisissez ni votre vrai NPI, ni vos vraies informations.</p>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-npi">NPI <span class="hint">(fictif)</span></label>
+            <input id="f-npi" type="text" value="0000000000" autocomplete="off" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="f-type">Type de demande</label>
+            <select id="f-type">
+              <option selected>Renouvellement (passeport expiré)</option>
+              <option>Première demande</option>
+              <option>Remplacement (perte ou vol)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-nom">Nom et prénom <span class="hint">(fictifs)</span></label>
+            <input id="f-nom" type="text" value="Exemple A. Béninois" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-rdv">Rendez-vous souhaité <span class="hint">(exemple)</span></label>
+            <select id="f-rdv">
+              <option selected>DEI Cotonou — lundi matin</option>
+              <option>DEI Cotonou — mercredi après-midi</option>
+              <option>DEI Porto-Novo — vendredi matin</option>
+              <option>Consulat / ambassade (résident à l'étranger)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Écran 2 -->
+      <div class="screen" data-screen="1">
+        <h3>Un contact, de n'importe quel pays</h3>
+        <p class="intro">Le numéro sert <strong>uniquement à recevoir les notifications</strong>
+          (« votre passeport est prêt »). Il ne prouve pas l'identité, donc son pays n'a aucune importance.
+          Un e-mail sert de secours — et même sans téléphone, la demande reste possible.</p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-pays">Pays du numéro</label>
+            <select id="f-pays">
+              <option value="+229" data-exemple="01 97 00 00 00">Bénin (+229)</option>
+              <option value="+225" data-exemple="07 00 00 00 00" selected>Côte d'Ivoire (+225)</option>
+              <option value="+33" data-exemple="6 00 00 00 00">France (+33)</option>
+              <option value="+32" data-exemple="470 00 00 00">Belgique (+32)</option>
+              <option value="" data-exemple="numéro complet avec indicatif">Autre pays</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-tel">Numéro <span class="hint">(fictif, notifications seulement)</span></label>
+            <input id="f-tel" type="tel" value="07 00 00 00 00" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-mail">E-mail de secours <span class="hint">(fictif)</span></label>
+            <input id="f-mail" type="email" value="exemple@exemple.bj" autocomplete="off">
+          </div>
+        </div>
+        <div class="notif" aria-live="polite">
+          <p class="tag">Aperçu de la notification</p>
+          <p>« Bonjour, votre passeport est prêt à être retiré. Présentez votre numéro de suivi et votre CIP. »
+            <br>Envoyée au <span class="num" id="notifNum">+225 07 00 00 00 00</span> — et par e-mail en secours.
+            Aucun code à recopier, rien qui bloque.</p>
+        </div>
+      </div>
+
+      <!-- Écran 3 -->
+      <div class="screen" data-screen="2">
+        <h3>Votre numéro de suivi</h3>
+        <p class="intro">La pré-demande est enregistrée. Ce numéro suit le dossier jusqu'au retrait —
+          c'est lui qu'on présente au rendez-vous, pas un code reçu par SMS.</p>
+        <div class="tracking">
+          <p><span class="badge badge-green">Démonstration</span></p>
+          <p class="code" id="trackingCode">BJ-DEMO-2026-0000</p>
+          <button type="button" class="btn btn-ghost" id="regenBtn">Générer un autre numéro de démonstration</button>
+          <dl class="recap">
+            <div><dt>Demande</dt><dd id="recapType">Renouvellement</dd></div>
+            <div><dt>Rendez-vous</dt><dd id="recapRdv">DEI Cotonou — lundi matin</dd></div>
+            <div><dt>Notifications</dt><dd id="recapContact">+225 07 00 00 00 00</dd></div>
+            <div><dt>Étape suivante</dt><dd>Identification en personne</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <!-- Écran 4 -->
+      <div class="screen" data-screen="3">
+        <h3>L'identité se prouve en personne, à la DEI</h3>
+        <p class="intro">C'est ici, et seulement ici, qu'on prouve qui on est. Cette étape existe déjà au Bénin :
+          on ne crée rien de nouveau, on arrête juste de demander au téléphone de faire ce travail.</p>
+        <ul class="checklist">
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></span>
+            <div><h4>Empreintes digitales</h4><p>Prises sur place, comparées aux données de l'ANIP liées au NPI.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+            <div><h4>Photo d'identité</h4><p>Prise à l'enrôlement, comme aujourd'hui.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+            <div><h4>Signature</h4><p>Signée devant l'agent, elle figurera sur le passeport.</p></div></li>
+          <li><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>
+            <div><h4>Pièces ANIP</h4><p>Acte de naissance sécurisé et CIP (certificat d'identification personnelle) de l'ANIP,
+              plus le numéro de suivi de la pré-demande.</p></div></li>
+        </ul>
+        <p class="note"><strong>Résultat :</strong> le même niveau de sécurité qu'aujourd'hui — la biométrie en
+          personne — sans le blocage du téléphone. Un numéro ivoirien, français ou belge ne change rien.</p>
+      </div>
+
+      <div class="proto-nav">
+        <button type="button" class="btn btn-ghost" id="prevBtn" disabled>← Étape précédente</button>
+        <button type="button" class="btn btn-primary" id="nextBtn">Continuer →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Comparatif -->
+  <section id="comparatif" aria-labelledby="t-comp">
+    <div class="sec-head">
+      <p class="num">04 — Avant / après</p>
+      <h2 id="t-comp">Ce qui change, selon le profil</h2>
+      <p>Comparaison honnête : quand un délai n'est pas publié officiellement, c'est écrit tel quel —
+        pas de chiffres inventés.</p>
+    </div>
+    <div class="compare">
+      <article class="profile">
+        <h3>Résident au Bénin, numéro béninois</h3>
+        <p class="sub">Le cas qui fonctionne déjà aujourd'hui.</p>
+        <div class="ba">
+          <div class="avant"><h4>Avant</h4><ul>
+            <li>NPI → OTP reçu sur le numéro béninois</li>
+            <li>Rendez-vous en ligne, enrôlement à la DEI</li>
+            <li>Pas de blocage particulier</li></ul></div>
+          <div class="apres"><h4>Après (proposé)</h4><ul>
+            <li>Pré-demande directe, sans code à recopier</li>
+            <li>Numéro de suivi immédiat</li>
+            <li>Même enrôlement en personne</li></ul></div>
+        </div>
+      </article>
+
+      <article class="profile">
+        <h3>Béninois de retour au pays, numéro étranger<span class="badge badge-red">Le cas vécu</span></h3>
+        <p class="sub">Né au Bénin, vivant en Côte d'Ivoire, passeport expiré, numéro ivoirien lié au NPI.</p>
+        <div class="ba">
+          <div class="avant"><h4>Avant</h4><ul>
+            <li>OTP jamais reçu sur le numéro étranger (une dizaine d'essais)</li>
+            <li>Doit acheter un numéro béninois à son nom</li>
+            <li>Mise à jour du numéro auprès de l'ANIP + attente de remontée opérateur, délai non publié</li>
+            <li>Repartir de zéro une fois le numéro reconnu</li></ul></div>
+          <div class="apres"><h4>Après (proposé)</h4><ul>
+            <li>Pré-demande immédiate, sans OTP</li>
+            <li>Numéro ivoirien gardé pour les notifications</li>
+            <li>Aucun nouveau numéro à acheter, aucune attente de remontée</li>
+            <li>Identité prouvée en personne à la DEI</li></ul></div>
+        </div>
+      </article>
+
+      <article class="profile">
+        <h3>Béninois resté à l'étranger</h3>
+        <p class="sub">Il existe déjà une plateforme ePass pour le renouvellement des Béninois résidant à
+          l'étranger, avec biométrie par téléphone. La question ouverte : couvre-t-elle tous les cas,
+          notamment celui du retour au pays avec un numéro étranger lié au NPI ?</p>
+        <div class="ba">
+          <div class="avant"><h4>Avant</h4><ul>
+            <li>Voie ePass pour les résidents à l'étranger</li>
+            <li>Mais le parcours classique reste bloqué par l'OTP étranger</li>
+            <li>Le cas « de retour au pays » tombe entre les deux</li></ul></div>
+          <div class="apres"><h4>Après (proposé)</h4><ul>
+            <li>Même pré-demande pour tout le monde, quel que soit le numéro</li>
+            <li>Rendez-vous en DEI ou en consulat selon la résidence</li>
+            <li>Un seul parcours, lisible, sans cas oublié</li></ul></div>
+        </div>
+      </article>
+    </div>
+    <p class="note">Délais : aucun délai officiel de remontée du numéro (opérateur → ANIP) n'est publié,
+      et le service d'assistance consulté le 24 décembre 2026 n'en a pas donné. C'est aussi une donnée
+      à documenter : combien de jours les usagers attendent-ils réellement ?</p>
+  </section>
+
+  <!-- 5. France -->
+  <section id="france" aria-labelledby="t-fr">
+    <div class="sec-head">
+      <p class="num">05 — Le repère</p>
+      <h2 id="t-fr">Comment fait la France ?</h2>
+      <p>Un Français né en France, vivant en Belgique, qui rentre avec un numéro belge et un passeport
+        expiré : croise-t-il le même blocage ? Non — et la raison est simple.</p>
+    </div>
+    <div class="versus">
+      <div class="card vs-card">
+        <h3>En France</h3>
+        <p class="role">Le téléphone = un moyen de notification</p>
+        <ul>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            La pré-demande en ligne est <strong>facultative</strong> : elle fait gagner du temps, rien de plus.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            L'identité se prouve <strong>en personne</strong>, en mairie équipée ou au consulat, avec les empreintes.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            Le numéro de portable sert seulement à recevoir un <strong>SMS quand le passeport est prêt</strong>.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+            Ne pas avoir de portable <strong>ne prive personne</strong> de son titre d'identité : demande directe
+            en mairie, ou numéro d'un proche.</li>
+        </ul>
+        <p class="verdict">Aucun OTP ne bloque la demande. Le numéro belge ne pose aucun problème.</p>
+      </div>
+      <div class="card vs-card">
+        <h3>Au Bénin, aujourd'hui</h3>
+        <p class="role">Le téléphone = la clé d'entrée du service</p>
+        <ul>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            Le code OTP part sur le <strong>numéro lié au NPI</strong> auprès de l'ANIP.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            La mise à jour de ce numéro exige un <strong>numéro béninois enregistré à son nom</strong>
+            (MTN, Moov ou Celtiis).</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            Un numéro étranger ne reçoit pas le code : <strong>la demande s'arrête là</strong>,
+            avant même le rendez-vous.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            Pourtant, l'enrôlement biométrique en personne existe déjà : la vraie preuve est là,
+            mais elle arrive <strong>après</strong> le blocage.</li>
+        </ul>
+        <p class="verdict">La différence n'est pas la technologie. C'est la place donnée au téléphone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Sécurité -->
+  <section id="securite" aria-labelledby="t-sec">
+    <div class="sec-head">
+      <p class="num">06 — L'objection évidente</p>
+      <h2 id="t-sec">« Sans OTP, n'importe qui peut demander à ma place ? »</h2>
+      <p>Non. Une pré-demande n'est pas un passeport : elle réserve un rendez-vous.
+        Le titre n'est produit qu'après l'identification en personne.</p>
+    </div>
+    <div class="security">
+      <div class="card">
+        <span class="sec-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3>La biométrie reste le verrou</h3>
+        <p>Empreintes prises en personne et comparées aux données ANIP du NPI. Quelqu'un qui pré-demande
+          à votre place ne passera jamais cette étape.</p>
+      </div>
+      <div class="card">
+        <span class="sec-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+        <h3>Un téléphone n'est pas une identité</h3>
+        <p>Un OTP prouve qu'on tient un téléphone, pas qui on est — et il exclut tous ceux dont le numéro
+          est étranger, perdu ou hors service.</p>
+      </div>
+      <div class="card">
+        <span class="sec-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg></span>
+        <h3>Personne n'est laissé dehors</h3>
+        <p>Numéro de n'importe quel pays pour les notifications, e-mail en secours, et demande possible
+          même sans téléphone : le droit au titre ne dépend pas d'un opérateur.</p>
+      </div>
+    </div>
+    <p class="note">Pourquoi la limite actuelle existe-t-elle ? Trois hypothèses honnêtes, à vérifier :
+      l'ANIP peut vérifier chez les opérateurs béninois que le numéro est bien au nom du titulaire, pas chez
+      un opérateur étranger ; les SMS internationaux coûtent plus cher et peuvent être filtrés ; et la
+      crainte de l'usurpation d'identité. La proposition répond aux trois : la vérification se fait en
+      personne, pas par SMS.</p>
+  </section>
+
+  <!-- 7. Appel à avis -->
+  <section id="avis" aria-labelledby="t-avis">
+    <div class="sec-head">
+      <p class="num">07 — À vous</p>
+      <h2 id="t-avis">Votre avis compte plus que la maquette</h2>
+      <p>Cette page sert à recueillir des retours — surtout des expériences réelles.
+        Répondez en commentaire du post LinkedIn qui accompagne cette maquette.
+        <strong>Sans aucune donnée personnelle</strong> : pas de NPI, pas de numéro de téléphone.</p>
+    </div>
+    <ol class="questions">
+      <li>Avez-vous déjà été bloqué par un code OTP jamais reçu (passeport, carte, autre service) ? Dans quel pays viviez-vous, et quel était le pays de votre numéro ?</li>
+      <li>Combien de temps avez-vous attendu pour qu'un nouveau numéro soit reconnu par l'ANIP ?</li>
+      <li>La procédure proposée — pré-demande sans OTP, identité en personne — vous semble-t-elle sûre ? Qu'est-ce qui vous inquiète ?</li>
+      <li>Que manque-t-il dans ce parcours pour un Béninois à l'étranger, ou de retour au pays ?</li>
+    </ol>
+    <p style="font-weight:700;margin-bottom:10px">Un modèle de commentaire, à copier et adapter :</p>
+    <div class="template" id="commentTemplate">Mon expérience : [pays de résidence], numéro [pays du numéro].
+Le blocage rencontré : [OTP jamais reçu / attente de remontée du numéro / autre], durée approximative : [ ].
+Mon avis sur la procédure proposée (pré-demande sans OTP, identité prouvée en personne) : [ ].
+Ce que j'ajouterais : [ ].</div>
+    <div class="copy-row">
+      <button type="button" class="btn btn-primary" id="copyBtn">Copier le modèle de commentaire</button>
+      <span class="copy-status" id="copyStatus" role="status" aria-live="polite"></span>
+    </div>
+    <p class="note">Les témoignages recueillis (anonymes, sans données personnelles) serviront à documenter
+      le problème avec des faits : où les usagers se perdent, combien de temps ils attendent,
+      et pour quels profils. C'est la partie data du projet.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="who">Don-Précieux KOUSSEDOH</span> — étudiant en Licence 1 Intelligence Artificielle,
+      IFRI (Université d'Abomey-Calavi). Projet né d'un cas réel vécu le 24 décembre 2026.</p>
+    <p style="margin-top:10px">Prototype étudiant, sans lien avec l'ANIP, la DEI ou un service officiel.
+      Aucune donnée n'est collectée ni envoyée : cette page est une démonstration locale,
+      tous les exemples sont fictifs. Pour une vraie demande, passez par les canaux officiels.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var screens=[].slice.call(document.querySelectorAll('.screen'));
+  var tabs=[].slice.call(document.querySelectorAll('.stepper button'));
+  var prev=document.getElementById('prevBtn');
+  var next=document.getElementById('nextBtn');
+  var bar=document.getElementById('progressBar');
+  var current=0;
+
+  function fullNumber(){
+    var pays=document.getElementById('f-pays');
+    var tel=document.getElementById('f-tel').value.trim();
+    var prefix=pays.value;
+    return (prefix?prefix+' ':'')+tel;
+  }
+  function refreshRecap(){
+    document.getElementById('notifNum').textContent=fullNumber();
+    document.getElementById('recapContact').textContent=fullNumber();
+    document.getElementById('recapType').textContent=document.getElementById('f-type').value;
+    document.getElementById('recapRdv').textContent=document.getElementById('f-rdv').value;
+  }
+  function show(i,scroll){
+    current=Math.max(0,Math.min(screens.length-1,i));
+    if(scroll){
+      var proto=document.querySelector('.proto');
+      if(proto&&proto.scrollIntoView){proto.scrollIntoView({behavior:'smooth',block:'start'});}
+    }
+    screens.forEach(function(s,idx){s.classList.toggle('active',idx===current);});
+    tabs.forEach(function(t,idx){
+      if(idx===current){t.setAttribute('aria-current','step');}else{t.removeAttribute('aria-current');}
+      t.classList.toggle('done',idx<current);
+    });
+    bar.style.width=((current+1)/screens.length*100)+'%';
+    prev.disabled=current===0;
+    next.textContent=current===screens.length-1?'Recommencer la démo':'Continuer →';
+    if(current===2){refreshRecap();}
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){show(parseInt(t.getAttribute('data-goto'),10),true);});});
+  prev.addEventListener('click',function(){show(current-1,true);});
+  next.addEventListener('click',function(){
+    if(current===screens.length-1){show(0,true);}else{show(current+1,true);}
+  });
+
+  var pays=document.getElementById('f-pays');
+  var tel=document.getElementById('f-tel');
+  pays.addEventListener('change',function(){
+    var opt=pays.options[pays.selectedIndex];
+    tel.value=opt.getAttribute('data-exemple')||'';
+    refreshRecap();
+  });
+  tel.addEventListener('input',refreshRecap);
+  document.getElementById('f-type').addEventListener('change',refreshRecap);
+  document.getElementById('f-rdv').addEventListener('change',refreshRecap);
+
+  function genCode(){
+    var n=Math.floor(1000+Math.random()*9000);
+    document.getElementById('trackingCode').textContent='BJ-DEMO-2026-'+n;
+  }
+  document.getElementById('regenBtn').addEventListener('click',genCode);
+  genCode();
+  refreshRecap();
+  show(0);
+
+  var copyBtn=document.getElementById('copyBtn');
+  var copyStatus=document.getElementById('copyStatus');
+  copyBtn.addEventListener('click',function(){
+    var text=document.getElementById('commentTemplate').textContent.trim();
+    function done(ok){
+      copyStatus.textContent=ok?'Copié ! Collez-le en commentaire LinkedIn et complétez-le.'
+        :'Copie impossible ici : sélectionnez le texte ci-dessus pour le copier.';
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);},function(){done(false);});
+    }else{
+      var ta=document.createElement('textarea');
+      ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      var ok=false;
+      try{ok=document.execCommand('copy');}catch(e){ok=false;}
+      document.body.removeChild(ta);
+      done(ok);
+    }
+  });
+})();
+</script>
+</body>
+</html>
